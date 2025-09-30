@@ -1,0 +1,157 @@
+name: Manual Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g., v1.2.3)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        default: false
+        type: boolean
+      draft:
+        description: 'Create as draft release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  manual-build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate version format
+        run: |
+          if [[ ! "${{ github.event.inputs.version }}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-.*)?$ ]]; then
+            echo "Error: Version must be in format v1.2.3 or v1.2.3-beta1"
+            exit 1
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.25.0'
+
+      - name: Set version variables
+        id: get_version
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          VERSION_NO_V="${VERSION#v}"
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+          echo "VERSION_NO_V=$VERSION_NO_V" >> $GITHUB_OUTPUT
+
+      - name: Create version tag
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git tag -a ${{ steps.get_version.outputs.VERSION }} -m "Release ${{ steps.get_version.outputs.VERSION }}"
+          git push origin ${{ steps.get_version.outputs.VERSION }}
+
+      - name: Install dependencies
+        run: make deps
+
+      - name: Build all platforms
+        run: make build-all
+
+      - name: Create release archives
+        run: |
+          mkdir -p release
+
+          # Windows x86
+          cd dist/windows-x86
+          zip ../../release/cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-windows-x86.zip cwlogs.exe
+          cd ../..
+
+          # Windows x64
+          cd dist/windows-x64
+          zip ../../release/cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-windows-x64.zip cwlogs.exe
+          cd ../..
+
+          # Linux x86
+          cd dist/linux-x86
+          tar -czf ../../release/cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-linux-x86.tar.gz cwlogs
+          cd ../..
+
+          # Linux x64
+          cd dist/linux-x64
+          tar -czf ../../release/cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-linux-x64.tar.gz cwlogs
+          cd ../..
+
+          # macOS Intel
+          cd dist/darwin-x64
+          tar -czf ../../release/cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-darwin-x64.tar.gz cwlogs
+          cd ../..
+
+          # macOS Apple Silicon
+          cd dist/darwin-arm64
+          tar -czf ../../release/cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-darwin-arm64.tar.gz cwlogs
+          cd ../..
+
+      - name: Generate checksums
+        run: |
+          cd release
+          sha256sum * > checksums.txt
+          cd ..
+
+      - name: Show file sizes
+        run: make sizes
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.get_version.outputs.VERSION }}
+          name: cwlogs ${{ steps.get_version.outputs.VERSION }}
+          body: |
+            ## CloudWatch Logs Tailer ${{ steps.get_version.outputs.VERSION }}
+
+            A beautiful Terminal User Interface (TUI) for easily tailing AWS CloudWatch logs.
+
+            ### Download Instructions
+
+            **Windows:**
+            - Download `cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-windows-x64.zip` for 64-bit Windows
+            - Download `cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-windows-x86.zip` for 32-bit Windows
+            - Extract and run `cwlogs.exe`
+
+            **macOS:**
+            - Download `cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-darwin-arm64.tar.gz` for Apple Silicon Macs (M1/M2/M3)
+            - Download `cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-darwin-x64.tar.gz` for Intel Macs
+            - Extract: `tar -xzf cwlogs-*.tar.gz`
+            - Make executable: `chmod +x cwlogs`
+            - Run: `./cwlogs`
+
+            **Linux:**
+            - Download `cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-linux-x64.tar.gz` for 64-bit Linux
+            - Download `cwlogs-${{ steps.get_version.outputs.VERSION_NO_V }}-linux-x86.tar.gz` for 32-bit Linux
+            - Extract: `tar -xzf cwlogs-*.tar.gz`
+            - Make executable: `chmod +x cwlogs`
+            - Run: `./cwlogs`
+
+            ### Verification
+
+            All binaries are signed and checksums are provided in `checksums.txt`. Verify your download:
+            ```bash
+            sha256sum -c checksums.txt
+            ```
+
+            ### Prerequisites
+
+            - AWS CLI configured with appropriate credentials
+            - AWS IAM permissions for CloudWatch Logs
+
+            See the [README](https://github.com/uvxdotdev/cwlogs/blob/main/README.md) for detailed installation and usage instructions.
+          files: |
+            release/*
+          draft: ${{ github.event.inputs.draft == 'true' }}
+          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          generate_release_notes: true

@@ -24,6 +24,31 @@ A beautiful Terminal User Interface (TUI) for easily tailing AWS CloudWatch logs
 
 ## Installation
 
+### Download Pre-built Binaries (Recommended)
+
+Download the latest release for your platform from the [Releases page](../../releases):
+
+**Windows:**
+- Download `cwlogs-X.Y.Z-windows-x64.zip` for 64-bit Windows
+- Download `cwlogs-X.Y.Z-windows-x86.zip` for 32-bit Windows
+- Extract and run `cwlogs.exe`
+
+**macOS:**
+- Download `cwlogs-X.Y.Z-darwin-arm64.tar.gz` for Apple Silicon Macs (M1/M2/M3)
+- Download `cwlogs-X.Y.Z-darwin-x64.tar.gz` for Intel Macs
+- Extract: `tar -xzf cwlogs-*.tar.gz`
+- Make executable: `chmod +x cwlogs`
+- Run: `./cwlogs`
+
+**Linux:**
+- Download `cwlogs-X.Y.Z-linux-x64.tar.gz` for 64-bit Linux
+- Download `cwlogs-X.Y.Z-linux-x86.tar.gz` for 32-bit Linux
+- Extract: `tar -xzf cwlogs-*.tar.gz`
+- Make executable: `chmod +x cwlogs`
+- Run: `./cwlogs`
+
+### Build from Source
+
 1. Clone or download this repository
 2. Navigate to the project directory
 3. Install dependencies:
