@@ -1,6 +1,7 @@
 # CloudWatch Logs Tailer
 
 A beautiful Terminal User Interface (TUI) for easily tailing AWS CloudWatch logs using Go, Bubbletea, and Charm CLI libraries.
+COMPLETELY AI GENERATED.
 
 ## Features
 
