@@ -185,14 +185,14 @@ type keyMap struct {
 	PageDown key.Binding
 	Home     key.Binding
 	End      key.Binding
-	Pin      key.Binding
-	Tab      key.Binding
-	Number1  key.Binding
-	Number2  key.Binding
-	Number3  key.Binding
-	Number4  key.Binding
-	Number5  key.Binding
-	Escape   key.Binding
+
+	Tab     key.Binding
+	Number1 key.Binding
+	Number2 key.Binding
+	Number3 key.Binding
+	Number4 key.Binding
+	Number5 key.Binding
+	Escape  key.Binding
 }
 
 var keys = keyMap{
@@ -203,6 +203,10 @@ var keys = keyMap{
 	Refresh: key.NewBinding(
 		key.WithKeys("ctrl+r"),
 		key.WithHelp("ctrl+r", "refresh log groups"),
+	),
+	Enter: key.NewBinding(
+		key.WithKeys("enter"),
+		key.WithHelp("enter", "pin/unpin group or start tailing"),
 	),
 	PageUp: key.NewBinding(
 		key.WithKeys("pgup"),
@@ -220,10 +224,7 @@ var keys = keyMap{
 		key.WithKeys("end"),
 		key.WithHelp("end", "go to bottom"),
 	),
-	Pin: key.NewBinding(
-		key.WithKeys("enter"),
-		key.WithHelp("enter", "pin/unpin log group"),
-	),
+
 	Tab: key.NewBinding(
 		key.WithKeys("tab"),
 		key.WithHelp("tab", "switch tabs"),
@@ -659,8 +660,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		case key.Matches(msg, keys.Enter):
 			if m.currentTab == 0 && m.ready && len(m.filteredGroups) > 0 && m.selectedIndex < len(m.filteredGroups) {
+				// Pin/unpin log group with Enter key in log groups tab
 				selectedGroup := m.filteredGroups[m.selectedIndex]
-				m.statusMsg = fmt.Sprintf("Selected: %s (log streaming coming soon!)", selectedGroup)
+				if m.isPinned(selectedGroup) {
+					m.unpinGroup(selectedGroup)
+				} else {
+					m.pinGroup(selectedGroup)
+				}
 				return m, nil
 			} else if m.currentTab == 1 && len(m.pinnedGroups) > 0 && !m.streamTailingModes[m.selectedPinnedTab] {
 				// Start tailing the selected log stream in streams tab
@@ -695,18 +701,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					// Start fresh polling immediately
 					return m, pollLogEvents(m.client, currentGroup, selectedStream, "")
 				}
-			}
-			return m, nil
-
-		case key.Matches(msg, keys.Pin):
-			if m.currentTab == 0 && m.ready && len(m.filteredGroups) > 0 && m.selectedIndex < len(m.filteredGroups) {
-				selectedGroup := m.filteredGroups[m.selectedIndex]
-				if m.isPinned(selectedGroup) {
-					m.unpinGroup(selectedGroup)
-				} else {
-					m.pinGroup(selectedGroup)
-				}
-				return m, nil
 			}
 			return m, nil
 
@@ -1303,7 +1297,7 @@ func (m model) renderLogGroupsTab(sections []string) string {
 		if len(m.pinnedGroups) > 0 {
 			tabHelp = " • tab to switch to streams"
 		}
-		sections = append(sections, statusStyle.Render("Press ↑/↓ to navigate • enter to select • enter to pin/unpin • ctrl+r to refresh"+tabHelp+" • ctrl+c/q to quit"))
+		sections = append(sections, statusStyle.Render("Press ↑/↓ to navigate • enter to pin/unpin • ctrl+r to refresh"+tabHelp+" • ctrl+c/q to quit"))
 	} else {
 		sections = append(sections, statusStyle.Render("Press ctrl+c/q to quit • ctrl+r to refresh"))
 	}
