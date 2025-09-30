@@ -67,8 +67,7 @@ Download the latest release for your platform from the [Releases page](../../rel
 #### Log Groups Tab
 - **Search**: Type to filter log groups by name
 - **↑/↓**: Navigate through filtered log groups
-- **Ctrl+P**: Pin/unpin the selected log group (max 5)
-- **Enter**: Select a log group (feature coming soon)
+- **ENTER**: Pin/unpin the selected log group (max 5)
 - **Tab**: Switch to Log Streams tab (if groups are pinned)
 - **Ctrl+R**: Refresh log groups (fetches latest from AWS)
 
