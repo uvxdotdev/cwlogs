@@ -19,8 +19,8 @@ A beautiful Terminal User Interface (TUI) for easily tailing AWS CloudWatch logs
 - AWS CLI configured with appropriate credentials
 - AWS IAM permissions for CloudWatch Logs:
   - `logs:DescribeLogGroups`
-  - `logs:DescribeLogStreams` (for future features)
-  - `logs:GetLogEvents` (for future features)
+  - `logs:DescribeLogStreams`
+  - `logs:GetLogEvents`
 
 ## Installation
 
@@ -143,8 +143,6 @@ You can safely delete these files to force a fresh fetch on the next run.
 - Check if you have the correct permissions
 
 ## Future Features
-
-- Real-time log tailing from selected streams
 - Log content viewing and filtering
 - Export functionality
 - Custom time range selection
